@@ -4,7 +4,7 @@ const vm=require('node:vm');
 const {environment}=require('./helpers');
 class Element {
   constructor(tag='div'){
-    this.tagName=tag.toUpperCase();this.attrs={};this.children=[];this.events={};this.parent=null;this._text='';this.dataset={};this.value='';this.disabled=false;this.checked=false;
+    this.tagName=tag.toUpperCase();this.attrs={};this.children=[];this.events={};this.parentNode=null;this._text='';this.dataset={};this.value='';this.disabled=false;this.checked=false;
     this.style={setProperty(name,value){this[name]=value;}};
     const el=this;
     this.classList={contains(x){return el.className.split(/\s+/).includes(x);},add(...xs){el.className=[...new Set([...el.className.split(/\s+/).filter(Boolean),...xs])].join(' ');},remove(...xs){el.className=el.className.split(/\s+/).filter(x=>!xs.includes(x)).join(' ');},toggle(x,on){const next=on===undefined?!this.contains(x):on;if(next)this.add(x);else this.remove(x);return next;}};
@@ -13,8 +13,8 @@ class Element {
   setAttribute(k,v){this.attrs[k]=String(v);if(k==='disabled')this.disabled=true;if(k==='checked')this.checked=true;}
   getAttribute(k){return this.attrs[k]??null;}
   removeAttribute(k){delete this.attrs[k];if(k==='disabled')this.disabled=false;if(k==='checked')this.checked=false;}
-  appendChild(child){child.parent=this;this.children.push(child);return child;}
-  removeChild(child){this.children=this.children.filter(x=>x!==child);child.parent=null;}
+  appendChild(child){child.parentNode=this;this.children.push(child);return child;}
+  removeChild(child){this.children=this.children.filter(x=>x!==child);child.parentNode=null;}
   set textContent(value){this.children=[];this._text=String(value);}get textContent(){return this._text+this.children.map(x=>x.textContent).join('');}
   set innerHTML(value){this.children=[];this._text='';parse(String(value),this);}get innerHTML(){return this._text;}
   matches(selector){
@@ -25,11 +25,11 @@ class Element {
     const id=selector.match(/#([\w-]+)/);if(id&&this.getAttribute('id')!==id[1])return false;
     return [...selector.matchAll(/\.([\w-]+)/g)].every(m=>this.classList.contains(m[1]));
   }
-  closest(selector){for(let el=this;el;el=el.parent)if(selector.split(',').some(s=>el.matches(s)))return el;return null;}
+  closest(selector){for(let el=this;el;el=el.parentNode)if(selector.split(',').some(s=>el.matches(s)))return el;return null;}
   querySelectorAll(selector){
     const parts=selector.trim().split(/\s+/),out=[];
     function walk(el){for(const child of el.children){
-      if(child.matches(parts.at(-1))){let index=parts.length-2,parent=child.parent;while(index>=0&&parent){if(parent.matches(parts[index]))index--;parent=parent.parent;}if(index<0)out.push(child);}
+      if(child.matches(parts.at(-1))){let index=parts.length-2,parent=child.parentNode;while(index>=0&&parent){if(parent.matches(parts[index]))index--;parent=parent.parentNode;}if(index<0)out.push(child);}
       walk(child);
     }}walk(this);return out;
   }

@@ -1434,7 +1434,8 @@
 
   function revealCommsLine(p){
     if(!p) return;
-    var log = p.parent;
+    /* 用 parentNode：真实 DOM 没有 .parent，之前写成 p.parent 让窄屏撤行根本没跑过 */
+    var log = p.parentNode || $('#presenceLog');
     if(commsTicker() && log && log.children){
       for(var i = 0; i < log.children.length; i++){
         if(log.children[i] !== p) log.children[i].classList.remove('on');
@@ -2975,7 +2976,7 @@
     var first = items[0], last = items[items.length - 1];
     var active = document.activeElement || null;
     var inside = false, node = active;
-    while(node){ if(node === layer){ inside = true; break; } node = node.parent; }
+    while(node){ if(node === layer){ inside = true; break; } node = node.parentNode; }
     if(e.shiftKey && (active === first || !inside)){ e.preventDefault(); last.focus(); }
     else if(!e.shiftKey && (active === last || !inside)){ e.preventDefault(); first.focus(); }
   }
