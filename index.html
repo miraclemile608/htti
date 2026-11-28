@@ -3064,6 +3064,27 @@
     }
   });
 
+  /* 窗口失焦（切到别的程序、关掉嵌入它的预览面板）时页面自己仍算「可见」，
+     声音不会停；这里补一手：失焦 260ms 后挂起 BGM 和全部音效，回到前台再继续。 */
+  var blurTimer = null;
+  if(window.addEventListener){
+    window.addEventListener('blur', function(){
+      clearTimeout(blurTimer);
+      blurTimer = setTimeout(function(){ HTTIAudio.suspendNow(); }, 260);
+    });
+    window.addEventListener('focus', function(){
+      clearTimeout(blurTimer);
+      HTTIAudio.resumeNow();
+    });
+    window.addEventListener('pagehide', function(){
+      clearTimeout(blurTimer);
+      HTTIAudio.suspendNow();
+    });
+    window.addEventListener('pageshow', function(e){
+      if(e && e.persisted) HTTIAudio.resumeNow();
+    });
+  }
+
   setInterval(function(){
     if(dread < .38 || locked || document.hidden || reducedMotion() || !HTTIHaunt.isEnabled()) return;
     if(!$('#screen-quiz').classList.contains('active')) return;

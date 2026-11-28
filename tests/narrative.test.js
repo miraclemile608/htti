@@ -97,6 +97,11 @@ test('宽屏日志区只留能完整放下的行，不会把最上面一行裁�
     '不能再有固定 height 把首行切一半');
   assert.match(HTML,/function trimCommsLog\(\)/,'要有裁行逻辑');
   assert.match(HTML,/if\(commsTicker\(\)\) return;/,'ticker 模式走另一套，不在这里裁');
+
+  assert.match(HTML,/window\.addEventListener\('blur',[\s\S]{0,200}?HTTIAudio\.suspendNow\(\)/,'窗口失焦要挂起声音');
+  assert.match(HTML,/window\.addEventListener\('focus',[\s\S]{0,120}?HTTIAudio\.resumeNow\(\)/,'回到前台要恢复');
+  assert.match(HTML,/window\.addEventListener\('pagehide',[\s\S]{0,120}?HTTIAudio\.suspendNow\(\)/,'页面被关掉也要停');
+  assert.match(HTML,/var blurTimer = null;/,'失焦要留一点缓冲，短暂切窗口不立刻切歌');
 });
 
 test('恐怖事件会在对讲里插一行 [noise]；低刺激与减少动态下不插也不抖',()=>{

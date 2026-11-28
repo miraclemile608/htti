@@ -176,6 +176,17 @@
     if(document.hidden&&ctx)Promise.resolve(ctx.suspend()).catch(function(){});
     else if(enabled&&ctx)start();
   }
+  /* 窗口失焦（切到别的程序、关掉嵌入预览）时也要停：页面自己判断不出「看不见」 */
+  function suspendNow(){
+    clearTimeout(heartbeat);heartbeat=null;
+    cancelEffects();
+    if(ctx)Promise.resolve(ctx.suspend()).catch(function(){});
+  }
+  function resumeNow(){
+    if(!enabled||failed||!ctx||document.hidden)return;
+    start();
+  }
   root.HTTIAudio={start:start,stop:dispose,cancelEffects:cancelEffects,setEnabled:setEnabled,state:state,update:update,hit:hit,whisper:whisper,scare:scare,visibility:visibility,
+    suspendNow:suspendNow,resumeNow:resumeNow,
     onChange:function(fn){onChange=fn;notify();}};
 })(window);

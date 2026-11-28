@@ -132,6 +132,24 @@ test('采样迟到时不能在静音或后台创建播放源，回到前台才�
   assert.equal(muted.contexts[0].sources.filter(n=>n.buffer?.asset).length,0);assert.equal(muted.time.tasks.size,0);
 });
 
+test('窗口失焦挂起背景与音效、心跳也停；回到前台才恢复，页面隐藏时不会自己响',async()=>{
+  const s=setup();samples(s);s.audio.start();await flush();const ctx=s.contexts[0];
+  assert.equal(s.audio.state().running,true);assert.equal(s.time.tasks.size,1);
+  s.audio.scare('knock');const knock=ctx.sources.at(-1);
+  s.audio.suspendNow();await flush();
+  assert.equal(s.audio.state().running,false,'失焦后应当停下来');
+  assert.equal(knock.cancelled,true,'失焦时进行中的音效也要收掉');
+  assert.equal(s.time.tasks.size,0,'心跳定时器不能留着');
+  assert.equal(ctx.state,'suspended','只挂起，不销毁，回来能接着放');
+  s.context.document.hidden=true;s.audio.resumeNow();await flush();
+  assert.equal(s.audio.state().running,false,'页面还藏着就不因 focus 恢复');
+  s.context.document.hidden=false;s.audio.resumeNow();await flush();
+  assert.equal(s.audio.state().running,true);assert.equal(s.time.tasks.size,1);
+  s.audio.setEnabled(false);s.audio.resumeNow();await flush();
+  assert.equal(s.audio.state().running,false,'静音状态下回到前台也不能自己开');
+  s.audio.stop();
+});
+
 test('采样下载或解码失败时合成音继续可用，file 协议不发失败请求',async()=>{
   for(const failure of ['network','http','decode']){
     const s=setup();samples(s,()=>failure==='network'?Promise.reject(Error('offline')):Promise.resolve({ok:failure!=='http',arrayBuffer:async()=>({})}));
