@@ -225,8 +225,8 @@ test('结尾演出按 微笑 → 撕裂 → 欢迎加入我们 → 档案 的顺
   assert.equal(s.context.HTTITrace.join('>'),'smile','点下命运之后先露牙');
   assert.equal(s.$('#screen-back').classList.contains('active'),false);
   assert.ok(s.context.document.body.classList.contains('finale-smile'));
-  assert.match(s.$('.finale-cue').textContent,/接下来会显示一张静止的微笑画面/,'完整强度下预告窗要给出文本');
-  assert.equal(s.$('.finale-cue').getAttribute('aria-hidden'),null,'完整强度下不隐藏预告窗');
+  assert.equal(s.$('.finale-cue'),null,'结尾不再有「接下来会……」预告窗');
+  assert.ok(!/静止的微笑画面/.test(HTML),'那句预告文案要从页面上彻底删掉');
 
   s.time.advance(2450);
   assert.equal(s.context.HTTITrace.join('>'),'smile>tear','笑容完成后才进入撕裂');
@@ -247,7 +247,7 @@ test('结尾演出按 微笑 → 撕裂 → 欢迎加入我们 → 档案 的顺
   assert.ok(s.context.document.body.classList.contains('result-mode'));
 });
 
-test('减少动态下三段都在，只是换成静止帧与可预期提示',()=>{
+test('减少动态下三段都在，只是换成静止帧',()=>{
   const s=app({reduced:true});
   start(s);playAll(s);toBack(s);
 
@@ -255,9 +255,7 @@ test('减少动态下三段都在，只是换成静止帧与可预期提示',()=
   const body=s.context.document.body;
   assert.ok(body.classList.contains('finale-smile'),'静止露牙帧要在');
   assert.ok(body.classList.contains('finale-still'),'减少动态要标记 still');
-  assert.match(s.$('.finale-cue').textContent,/接下来会显示一张静止的微笑画面/,'减少动态下仍保留这句可预期提示');
-  assert.equal(s.$('.finale-cue').getAttribute('aria-hidden'),null,'减少动态下预告窗对读屏可读');
-  assert.match(s.$('#finaleLayer').textContent,/静止的微笑画面/,'减少动态下演出层里能读到这句');
+  assert.equal(s.$('.finale-cue'),null,'减少动态下也没有预告窗');
   assert.equal(s.$('.found-portrait-smile').getAttribute('src'),'assets/reveal-smile.webp');
 
   s.time.advance(950);
@@ -273,17 +271,15 @@ test('减少动态下三段都在，只是换成静止帧与可预期提示',()=
   assert.equal(s.$('#screen-back').classList.contains('active'),true);
 });
 
-test('低刺激模式下结尾预告窗不渲染、不播报',()=>{
+test('低刺激与减少动态都不再显示「接下来会……」预告窗',()=>{
   const s=app({reduced:false,random:.5});
   s.$('#effectsBtn').click();                       // 用户主动关掉突发效果 → soft-effects
   assert.equal(s.context.document.body.classList.contains('soft-effects'),true);
   start(s);playAll(s);toBack(s);
 
   assert.ok(s.context.document.body.classList.contains('finale-smile'),'演出照常进行（低刺激版本）');
-  const cue=s.$('.finale-cue');
-  assert.equal(cue.textContent,'','低刺激下预告窗不能留任何文本');
-  assert.equal(cue.getAttribute('aria-hidden'),'true','低刺激下预告窗对读屏隐藏');
-  assert.ok(!/静止的微笑画面/.test(s.$('#finaleLayer').textContent),'低刺激下演出层里也读不到这句');
+  assert.equal(s.$('.finale-cue'),null,'低刺激下没有预告窗');
+  assert.ok(!/静止的微笑画面/.test(s.$('#finaleLayer').textContent),'演出层里也读不到这句');
   assert.ok(!/最后的微笑|静止的微笑/.test(s.$('#srStatus').textContent),'低刺激下不播报预告');
 
   /* 其他播报保持原样：黑场那句照旧 */
@@ -291,10 +287,7 @@ test('低刺激模式下结尾预告窗不渲染、不播报',()=>{
   s.time.advance(900);
   assert.match(s.$('#srStatus').textContent,/欢迎加入我们/,'黑场播报不受影响');
 
-  /* CSS 兜底：低刺激被 !important 挡掉，减少动态不在隐藏之列；两个开关各管各的。 */
-  assert.match(HTML,/body\.soft-effects \.finale-cue\{display:none!important\}/,'低刺激必须硬性隐藏预告窗');
-  assert.match(HTML,/body\.finale\.finale-smile:not\(\.soft-effects\) \.finale-cue\{display:block\}/,'完整强度与减少动态都显示预告窗，只有低刺激不显示');
-  assert.ok(!/body\.finale-still \.finale-cue/.test(HTML),'减少动态不再被连坐隐藏');
+  assert.ok(!/finale-cue/.test(HTML),'源码里不再有预告窗的元素、样式与 JS');
 });
 
 test('撕裂强度高于随机事件，且与 horror.js 的冷却互不相干',()=>{
